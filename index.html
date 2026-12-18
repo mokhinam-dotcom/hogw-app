@@ -1,0 +1,980 @@
+
+
+Перейти к содержимому
+почта ГБОУ Школа № 2009 используется с программой чтения с экрана
+
+1 из 1 005
+(без темы)
+Входящие
+
+Маргарита, Мохина <mokhina.m@sch2009.net>
+19:46 (0 минут назад)
+кому: мне
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Распределение в Хогвартс</title>
+  <!-- Подключаем Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #0b1a2e; /* тёмный морской фон */
+      color: #f5e6c8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* --- Анимированные свечи (фон) --- */
+    #candles-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .candle {
+      position: absolute;
+      width: 8px;
+      height: 60px;
+      background: linear-gradient(to top, #8b7355, #f5e6c8);
+      border-radius: 4px 4px 0 0;
+      opacity: 0.8;
+      animation: floatCandle 8s infinite alternate ease-in-out;
+    }
+
+    .candle .flame {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 22px;
+      background: radial-gradient(circle, #ffdd57, #ff7b00, transparent);
+      border-radius: 50% 50% 20% 20%;
+      animation: flicker 0.2s infinite alternate;
+    }
+
+    @keyframes floatCandle {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(-15px); }
+    }
+
+    @keyframes flicker {
+      0% { opacity: 0.9; transform: translateX(-50%) scale(1); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+    }
+
+    /* --- Главный контейнер --- */
+    #app {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    /* --- Шляпа распределяющая (над вопросами) --- */
+    #sorting-hat {
+      width: 120px;
+      height: auto;
+      margin: 0 auto 20px;
+      display: block;
+      cursor: pointer;
+      transition: transform 0.3s;
+      filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.5));
+    }
+
+    #sorting-hat.blink {
+      animation: blinkHat 0.1s 3;
+    }
+
+    @keyframes blinkHat {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* --- Анимация совы (влетает из левого верхнего угла) --- */
+    #owl-animation {
+      position: fixed;
+      top: -10%;
+      left: -20%;
+      width: 100vw;
+      height: 100vh;
+      background: url('https://i.ibb.co/4Z0x7tX/owl.png') no-repeat center;
+      background-size: contain;
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      transform: scale(0.3) rotate(-10deg);
+    }
+
+    #owl-animation.fly {
+      opacity: 1;
+      left: 0;
+      top: 0;
+      transform: scale(1) rotate(0deg);
+    }
+
+    #owl-animation.crash {
+      top: 80%;
+      left: 0;
+      transform: scale(0.8) rotate(5deg);
+      opacity: 0.8;
+      transition: all 1.5s ease-in;
+    }
+
+    /* --- Страницы (шаги) --- */
+    .step {
+      display: none;
+      animation: fadeIn 0.5s;
+    }
+
+    .step.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- Личное дело (морской фон) --- */
+    #step-personal {
+      background: linear-gradient(145deg, #1a3a4a, #2b5f7a);
+      border-radius: 30px;
+      padding: 30px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid #c9a84c;
+      border-radius: 20px;
+      color: #f5e6c8;
+      font-size: 16px;
+      text-align: center;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #c9a84c, #a67c00);
+      border: none;
+      padding: 12px 30px;
+      border-radius: 30px;
+      color: #0b1a2e;
+      font-weight: bold;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(201, 168, 76, 0.5);
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(201, 168, 76, 0.8);
+    }
+
+    /* --- Тест — цветовая смена вопросов --- */
+    .question-block {
+      background: #1a3a4a;
+      border-radius: 30px;
+      padding: 25px;
+      margin: 15px 0;
+      transition: background 0.8s ease;
+    }
+
+    .question-block.color-red { background: #8b1a1a; }
+    .question-block.color-blue { background: #1a3a6a; }
+    .question-block.color-yellow { background: #8b7a1a; }
+    .question-block.color-green { background: #1a6a3a; }
+
+    .option-btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      margin: 8px 0;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid transparent;
+      border-radius: 20px;
+      color: #f5e6c8;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .option-btn:hover, .option-btn.selected {
+      border-color: #c9a84c;
+      background: rgba(201, 168, 76, 0.3);
+      transform: scale(1.02);
+    }
+
+    /* --- Итоговый экран --- */
+    #step-result {
+      background: linear-gradient(145deg, #1a3a4a, #2b5f7a);
+      border-radius: 30px;
+      padding: 30px;
+      min-height: 300px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Анимированные свечи -->
+  <div id="candles-container"></div>
+
+  <!-- Анимация совы -->
+  <div id="owl-animation"></div>
+
+  <!-- Главное приложение -->
+  <div id="app">
+    <!-- Шапка со шляпой (всегда видна) -->
+    <svg id="sorting-hat" viewBox="0 0 100 100" class="blink" onclick="hatBlink()">
+      <path d="M20,70 Q50,10 80,70 L50,90 Z" fill="#3e2a1c" stroke="#c9a84c" stroke-width="2"/>
+      <circle cx="50" cy="40" r="12" fill="black" />
+      <circle cx="50" cy="40" r="6" fill="#c9a84c" />
+      <line x1="30" y1="55" x2="70" y2="55" stroke="#c9a84c" stroke-width="2"/>
+      <path d="M40,70 Q50,75 60,70" fill="none" stroke="#c9a84c" stroke-width="2"/>
+    </svg>
+
+    <!-- Шаг 1: Личное дело -->
+    <div id="step-personal" class="step active">
+      <h2>📜 Личное дело волшебника</h2>
+      <input type="text" id="wizard-name" class="input-field" placeholder="Имя" required>
+      <input type="number" id="wizard-age" class="input-field" placeholder="Возраст" required>
+      <input type="text" id="wizard-timezone" class="input-field" placeholder="Часовой пояс (например, UTC+3)">
+      <br><br>
+      <button class="btn" onclick="startOwlAnimation()">🦉 Продолжить</button>
+    </div>
+
+    <!-- Шаг 2: Тест (пока скрыт) -->
+    <div id="step-test" class="step">
+      <div id="question-container">
+        <!-- JS заполнит -->
+      </div>
+      <br>
+      <button class="btn" id="next-btn" onclick="nextQuestion()">Далее</button>
+    </div>
+
+    <!-- Шаг 3: Результат -->
+    <div id="step-result" class="step">
+      <h2>✨ Спасибо за прохождение!</h2>
+      <p id="result-message"></p>
+      <p>Напиши <strong>желаемый факультет</strong> в чат с ботом (это не влияет на распределение).</p>
+      <p>Скоро тебе напишет директор. А пока можешь <a href="https://t.me/YourBotName?start=wand">подобрать палочку</a>.</p>
+    </div>
+  </div>
+
+  <script>
+    // Инициализация Telegram Web App
+    let tg = window.Telegram.WebApp;
+    tg.expand(); // раскрыть на весь экран
+
+    // Данные пользователя
+    let userData = {
+      name: '',
+      age: '',
+      timezone: '',
+      answers: [],
+      username: tg.initDataUnsafe?.user?.username || 'не указан'
+    };
+
+    // Вопросы и варианты
+    const questions = [
+      {
+        q: "Как бы вас описали ваши друзья?",
+        options: [
+          "Амбициозный, непоколебимый в суждениях, уверенный в себе.",
+          "Преданный, добрый, заслуживающий доверия.",
+          "Умный, изобретательный, с богатым воображением.",
+          "Смелый, любящий приключения, упрямый."
+        ]
+      },
+      {
+        q: "Наступил вечер субботы. Какие у вас планы?",
+        options: [
+          "Поухаживать за собой. Пора расслабиться.",
+          "Играть в видеоигры.",
+          "Провести время с друзьями.",
+          "Учиться."
+        ]
+      },
+      {
+        q: "Какая цитата Дамболдора вам ближе всего?",
+        options: [
+          "Страх перед именем...",
+          "В темноте всегда лучше держаться вместе",
+          "Не важно как выглядит человек снаружи",
+          "Любой человек может совершать ошибки"
+        ]
+      },
+      {
+        q: "Представь что ты оказался в хогвартсе. Что ты сделаешь первым делом?",
+        options: [
+          "Познакомился бы с одногруппниками",
+          "Пошёл бы исследовать подземелье",
+          "Начал бы разгадывать тайны замка",
+          "Сразу бы пошёл к учителям!"
+        ]
+      },
+      {
+        q: "Какой твой главный недостаток?",
+        options: [
+          "Слишком импульсивен",
+          "Высокомерие",
+          "Упрямость",
+          "Нудный"
+        ]
+      },
+      {
+        q: "С кем бы ты познакомился первым делом?",
+        options: [
+          "С кем нибудь из Уизли",
+          "Седрик Диггори",
+          "Блейз Забинни",
+          "Полумна Лавгуд"
+        ]
+      }
+    ];
+
+    let currentQuestion = 0;
+    let selectedAnswers = [];
+
+    // Создаём свечи на фоне
+    function createCandles() {
+      const container = document.getElementById('candles-container');
+      for (let i = 0; i < 20; i++) {
+        const candle = document.createElement('div');
+        candle.className = 'candle';
+        candle.style.left = Math.random() * 95 + '%';
+        candle.style.bottom = Math.random() * 20 + '%';
+        candle.style.animationDelay = Math.random() * 5 + 's';
+        const flame = document.createElement('div');
+        flame.className = 'flame';
+        candle.appendChild(flame);
+        container.appendChild(candle);
+      }
+    }
+
+    // Шляпа моргает
+    function hatBlink() {
+      const hat = document.getElementById('sorting-hat');
+      hat.classList.remove('blink');
+      void hat.offsetWidth;
+      hat.classList.add('blink');
+    }
+
+    // Анимация совы
+    function startOwlAnimation() {
+      const owl = document.getElementById('owl-animation');
+      owl.classList.add('fly');
+      setTimeout(() => {
+        owl.classList.remove('fly');
+        owl.classList.add('crash');
+      }, 2000);
+      setTimeout(() => {
+        owl.classList.remove('crash');
+        owl.style.display = 'none';
+        // Переключаем на тест
+        goToTest();
+      }, 3500);
+    }
+
+    // Переход к тесту
+    function goToTest() {
+      // Сохраняем личные данные
+      userData.name = document.getElementById('wizard-name').value;
+      userData.age = document.getElementById('wizard-age').value;
+      userData.timezone = document.getElementById('wizard-timezone').value;
+
+      if (!userData.name || !userData.age) {
+        alert('Пожалуйста, заполни имя и возраст!');
+        return;
+      }
+
+      document.getElementById('step-personal').classList.remove('active');
+      document.getElementById('step-test').classList.add('active');
+      showQuestion(0);
+    }
+
+    // Показать вопрос
+    function showQuestion(index) {
+      const container = document.getElementById('question-container');
+      const q = questions[index];
+      const colors = ['color-red', 'color-blue', 'color-yellow', 'color-green'];
+      const colorClass = colors[index % 4];
+
+      let html = `<div class="question-block ${colorClass}">`;
+      html += `<h3>${q.q}</h3>`;
+      q.options.forEach((opt, i) => {
+        const selected = (selectedAnswers[index] === i) ? 'selected' : '';
+        html += `<div class="option-btn ${selected}" onclick="selectOption(${index}, ${i})">${opt}</div>`;
+      });
+      html += `</div>`;
+      container.innerHTML = html;
+
+      // Кнопка "Далее"
+      const btn = document.getElementById('next-btn');
+      if (index === questions.length - 1) {
+        btn.textContent = 'Завершить тест';
+      } else {
+        btn.textContent = 'Далее';
+      }
+    }
+
+    // Выбор варианта
+    function selectOption(qIndex, optIndex) {
+      selectedAnswers[qIndex] = optIndex;
+      // Подсветка выбранного
+      const options = document.querySelectorAll('.option-btn');
+      options.forEach((el, i) => {
+        if (i === optIndex) el.classList.add('selected');
+        else el.classList.remove('selected');
+      });
+    }
+
+    // Следующий вопрос / завершение
+    function nextQuestion() {
+      if (selectedAnswers[currentQuestion] === undefined) {
+        alert('Пожалуйста, выбери вариант ответа!');
+        return;
+      }
+
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        showQuestion(currentQuestion);
+      } else {
+        // Тест завершён
+        finishTest();
+      }
+    }
+
+    // Завершение теста
+    function finishTest() {
+      userData.answers = selectedAnswers;
+
+      // Отправляем данные в бот (Telegram Web App)
+      tg.sendData(JSON.stringify(userData));
+      tg.close();
+
+      // Показываем результат (на случай если не закрылось)
+      document.getElementById('step-test').classList.remove('active');
+      document.getElementById('step-result').classList.add('active');
+      document.getElementById('result-message').textContent = 
+        `Спасибо, ${userData.name}! Твои ответы отправлены.`;
+    }
+
+    // Инициализация
+    createCandles();
+    hatBlink();
+    setInterval(hatBlink, 4000);
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Распределение в Хогвартс</title>
+  <!-- Подключаем Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #0b1a2e; /* тёмный морской фон */
+      color: #f5e6c8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* --- Анимированные свечи (фон) --- */
+    #candles-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .candle {
+      position: absolute;
+      width: 8px;
+      height: 60px;
+      background: linear-gradient(to top, #8b7355, #f5e6c8);
+      border-radius: 4px 4px 0 0;
+      opacity: 0.8;
+      animation: floatCandle 8s infinite alternate ease-in-out;
+    }
+
+    .candle .flame {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 22px;
+      background: radial-gradient(circle, #ffdd57, #ff7b00, transparent);
+      border-radius: 50% 50% 20% 20%;
+      animation: flicker 0.2s infinite alternate;
+    }
+
+    @keyframes floatCandle {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(-15px); }
+    }
+
+    @keyframes flicker {
+      0% { opacity: 0.9; transform: translateX(-50%) scale(1); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+    }
+
+    /* --- Главный контейнер --- */
+    #app {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    /* --- Шляпа распределяющая (над вопросами) --- */
+    #sorting-hat {
+      width: 120px;
+      height: auto;
+      margin: 0 auto 20px;
+      display: block;
+      cursor: pointer;
+      transition: transform 0.3s;
+      filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.5));
+    }
+
+    #sorting-hat.blink {
+      animation: blinkHat 0.1s 3;
+    }
+
+    @keyframes blinkHat {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* --- Анимация совы (влетает из левого верхнего угла) --- */
+    #owl-animation {
+      position: fixed;
+      top: -10%;
+      left: -20%;
+      width: 100vw;
+      height: 100vh;
+      background: url('https://i.ibb.co/4Z0x7tX/owl.png') no-repeat center;
+      background-size: contain;
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      transform: scale(0.3) rotate(-10deg);
+    }
+
+    #owl-animation.fly {
+      opacity: 1;
+      left: 0;
+      top: 0;
+      transform: scale(1) rotate(0deg);
+    }
+
+    #owl-animation.crash {
+      top: 80%;
+      left: 0;
+      transform: scale(0.8) rotate(5deg);
+      opacity: 0.8;
+      transition: all 1.5s ease-in;
+    }
+
+    /* --- Страницы (шаги) --- */
+    .step {
+      display: none;
+      animation: fadeIn 0.5s;
+    }
+
+    .step.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- Личное дело (морской фон) --- */
+    #step-personal {
+      background: linear-gradient(145deg, #1a3a4a, #2b5f7a);
+      border-radius: 30px;
+      padding: 30px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid #c9a84c;
+      border-radius: 20px;
+      color: #f5e6c8;
+      font-size: 16px;
+      text-align: center;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #c9a84c, #a67c00);
+      border: none;
+      padding: 12px 30px;
+      border-radius: 30px;
+      color: #0b1a2e;
+      font-weight: bold;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(201, 168, 76, 0.5);
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(201, 168, 76, 0.8);
+    }
+
+    /* --- Тест — цветовая смена вопросов --- */
+    .question-block {
+      background: #1a3a4a;
+      border-radius: 30px;
+      padding: 25px;
+      margin: 15px 0;
+      transition: background 0.8s ease;
+    }
+
+    .question-block.color-red { background: #8b1a1a; }
+    .question-block.color-blue { background: #1a3a6a; }
+    .question-block.color-yellow { background: #8b7a1a; }
+    .question-block.color-green { background: #1a6a3a; }
+
+    .option-btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      margin: 8px 0;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid transparent;
+      border-radius: 20px;
+      color: #f5e6c8;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .option-btn:hover, .option-btn.selected {
+      border-color: #c9a84c;
+      background: rgba(201, 168, 76, 0.3);
+      transform: scale(1.02);
+    }
+
+    /* --- Итоговый экран --- */
+    #step-result {
+      background: linear-gradient(145deg, #1a3a4a, #2b5f7a);
+      border-radius: 30px;
+      padding: 30px;
+      min-height: 300px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Анимированные свечи -->
+  <div id="candles-container"></div>
+
+  <!-- Анимация совы -->
+  <div id="owl-animation"></div>
+
+  <!-- Главное приложение -->
+  <div id="app">
+    <!-- Шапка со шляпой (всегда видна) -->
+    <svg id="sorting-hat" viewBox="0 0 100 100" class="blink" onclick="hatBlink()">
+      <path d="M20,70 Q50,10 80,70 L50,90 Z" fill="#3e2a1c" stroke="#c9a84c" stroke-width="2"/>
+      <circle cx="50" cy="40" r="12" fill="black" />
+      <circle cx="50" cy="40" r="6" fill="#c9a84c" />
+      <line x1="30" y1="55" x2="70" y2="55" stroke="#c9a84c" stroke-width="2"/>
+      <path d="M40,70 Q50,75 60,70" fill="none" stroke="#c9a84c" stroke-width="2"/>
+    </svg>
+
+    <!-- Шаг 1: Личное дело -->
+    <div id="step-personal" class="step active">
+      <h2>📜 Личное дело волшебника</h2>
+      <input type="text" id="wizard-name" class="input-field" placeholder="Имя" required>
+      <input type="number" id="wizard-age" class="input-field" placeholder="Возраст" required>
+      <input type="text" id="wizard-timezone" class="input-field" placeholder="Часовой пояс (например, UTC+3)">
+      <br><br>
+      <button class="btn" onclick="startOwlAnimation()">🦉 Продолжить</button>
+    </div>
+
+    <!-- Шаг 2: Тест (пока скрыт) -->
+    <div id="step-test" class="step">
+      <div id="question-container">
+        <!-- JS заполнит -->
+      </div>
+      <br>
+      <button class="btn" id="next-btn" onclick="nextQuestion()">Далее</button>
+    </div>
+
+    <!-- Шаг 3: Результат -->
+    <div id="step-result" class="step">
+      <h2>✨ Спасибо за прохождение!</h2>
+      <p id="result-message"></p>
+      <p>Напиши <strong>желаемый факультет</strong> в чат с ботом (это не влияет на распределение).</p>
+      <p>Скоро тебе напишет директор. А пока можешь <a href="https://t.me/YourBotName?start=wand">подобрать палочку</a>.</p>
+    </div>
+  </div>
+
+  <script>
+    // Инициализация Telegram Web App
+    let tg = window.Telegram.WebApp;
+    tg.expand(); // раскрыть на весь экран
+
+    // Данные пользователя
+    let userData = {
+      name: '',
+      age: '',
+      timezone: '',
+      answers: [],
+      username: tg.initDataUnsafe?.user?.username || 'не указан'
+    };
+
+    // Вопросы и варианты
+    const questions = [
+      {
+        q: "Как бы вас описали ваши друзья?",
+        options: [
+          "Амбициозный, непоколебимый в суждениях, уверенный в себе.",
+          "Преданный, добрый, заслуживающий доверия.",
+          "Умный, изобретательный, с богатым воображением.",
+          "Смелый, любящий приключения, упрямый."
+        ]
+      },
+      {
+        q: "Наступил вечер субботы. Какие у вас планы?",
+        options: [
+          "Поухаживать за собой. Пора расслабиться.",
+          "Играть в видеоигры.",
+          "Провести время с друзьями.",
+          "Учиться."
+        ]
+      },
+      {
+        q: "Какая цитата Дамболдора вам ближе всего?",
+        options: [
+          "Страх перед именем...",
+          "В темноте всегда лучше держаться вместе",
+          "Не важно как выглядит человек снаружи",
+          "Любой человек может совершать ошибки"
+        ]
+      },
+      {
+        q: "Представь что ты оказался в хогвартсе. Что ты сделаешь первым делом?",
+        options: [
+          "Познакомился бы с одногруппниками",
+          "Пошёл бы исследовать подземелье",
+          "Начал бы разгадывать тайны замка",
+          "Сразу бы пошёл к учителям!"
+        ]
+      },
+      {
+        q: "Какой твой главный недостаток?",
+        options: [
+          "Слишком импульсивен",
+          "Высокомерие",
+          "Упрямость",
+          "Нудный"
+        ]
+      },
+      {
+        q: "С кем бы ты познакомился первым делом?",
+        options: [
+          "С кем нибудь из Уизли",
+          "Седрик Диггори",
+          "Блейз Забинни",
+          "Полумна Лавгуд"
+        ]
+      }
+    ];
+
+    let currentQuestion = 0;
+    let selectedAnswers = [];
+
+    // Создаём свечи на фоне
+    function createCandles() {
+      const container = document.getElementById('candles-container');
+      for (let i = 0; i < 20; i++) {
+        const candle = document.createElement('div');
+        candle.className = 'candle';
+        candle.style.left = Math.random() * 95 + '%';
+        candle.style.bottom = Math.random() * 20 + '%';
+        candle.style.animationDelay = Math.random() * 5 + 's';
+        const flame = document.createElement('div');
+        flame.className = 'flame';
+        candle.appendChild(flame);
+        container.appendChild(candle);
+      }
+    }
+
+    // Шляпа моргает
+    function hatBlink() {
+      const hat = document.getElementById('sorting-hat');
+      hat.classList.remove('blink');
+      void hat.offsetWidth;
+      hat.classList.add('blink');
+    }
+
+    // Анимация совы
+    function startOwlAnimation() {
+      const owl = document.getElementById('owl-animation');
+      owl.classList.add('fly');
+      setTimeout(() => {
+        owl.classList.remove('fly');
+        owl.classList.add('crash');
+      }, 2000);
+      setTimeout(() => {
+        owl.classList.remove('crash');
+        owl.style.display = 'none';
+        // Переключаем на тест
+        goToTest();
+      }, 3500);
+    }
+
+    // Переход к тесту
+    function goToTest() {
+      // Сохраняем личные данные
+      userData.name = document.getElementById('wizard-name').value;
+      userData.age = document.getElementById('wizard-age').value;
+      userData.timezone = document.getElementById('wizard-timezone').value;
+
+      if (!userData.name || !userData.age) {
+        alert('Пожалуйста, заполни имя и возраст!');
+        return;
+      }
+
+      document.getElementById('step-personal').classList.remove('active');
+      document.getElementById('step-test').classList.add('active');
+      showQuestion(0);
+    }
+
+    // Показать вопрос
+    function showQuestion(index) {
+      const container = document.getElementById('question-container');
+      const q = questions[index];
+      const colors = ['color-red', 'color-blue', 'color-yellow', 'color-green'];
+      const colorClass = colors[index % 4];
+
+      let html = `<div class="question-block ${colorClass}">`;
+      html += `<h3>${q.q}</h3>`;
+      q.options.forEach((opt, i) => {
+        const selected = (selectedAnswers[index] === i) ? 'selected' : '';
+        html += `<div class="option-btn ${selected}" onclick="selectOption(${index}, ${i})">${opt}</div>`;
+      });
+      html += `</div>`;
+      container.innerHTML = html;
+
+      // Кнопка "Далее"
+      const btn = document.getElementById('next-btn');
+      if (index === questions.length - 1) {
+        btn.textContent = 'Завершить тест';
+      } else {
+        btn.textContent = 'Далее';
+      }
+    }
+
+    // Выбор варианта
+    function selectOption(qIndex, optIndex) {
+      selectedAnswers[qIndex] = optIndex;
+      // Подсветка выбранного
+      const options = document.querySelectorAll('.option-btn');
+      options.forEach((el, i) => {
+        if (i === optIndex) el.classList.add('selected');
+        else el.classList.remove('selected');
+      });
+    }
+
+    // Следующий вопрос / завершение
+    function nextQuestion() {
+      if (selectedAnswers[currentQuestion] === undefined) {
+        alert('Пожалуйста, выбери вариант ответа!');
+        return;
+      }
+
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        showQuestion(currentQuestion);
+      } else {
+        // Тест завершён
+        finishTest();
+      }
+    }
+
+    // Завершение теста
+    function finishTest() {
+      userData.answers = selectedAnswers;
+
+      // Отправляем данные в бот (Telegram Web App)
+      tg.sendData(JSON.stringify(userData));
+      tg.close();
+
+      // Показываем результат (на случай если не закрылось)
+      document.getElementById('step-test').classList.remove('active');
+      document.getElementById('step-result').classList.add('active');
+      document.getElementById('result-message').textContent = 
+        `Спасибо, ${userData.name}! Твои ответы отправлены.`;
+    }
+
+    // Инициализация
+    createCandles();
+    hatBlink();
+    setInterval(hatBlink, 4000);
+  </script>
+</body>
+</html>
